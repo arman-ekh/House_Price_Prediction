@@ -1,15 +1,47 @@
+#include <cmath>
 #include <fstream>
 #include <iostream>
 #include <vector>
 #include <sstream>
 #include <string>
+#include <cmath>
 
 using namespace std;
 
 
 #define PRICE_INDEX 2
 #define SQFT_LIVING 5
+#define DATA_SET_SIZE 50
 
+
+//lazy start
+#define INIT_M 1
+#define INIT_B 0
+
+//learning rate
+#define LEARNING_RATE 0.005
+
+
+
+struct house{
+    double price;
+    double sqft_living;
+
+    house(double price , double sqft_living){
+        this->sqft_living = sqft_living;
+        this->price = price;
+    };
+};
+
+vector<house*> data_set;
+
+double m = INIT_M;
+double b = INIT_B;
+
+
+void add_house_to_dataset(house* house){
+    data_set.push_back(house);
+}
 
 void read_file(char** file_name) {
     fstream fin;
@@ -22,7 +54,7 @@ void read_file(char** file_name) {
         string line, word;
 
         while (getline(fin, line)) {
-            if (index > 10) {
+            if (index > DATA_SET_SIZE) {
                 break;
             }
 
@@ -35,7 +67,6 @@ void read_file(char** file_name) {
 
             if(row.size() != 21) continue;
                 
-            cout << "----------\n";
             double price =0;
             double sqft_living = 0;
             
@@ -43,8 +74,8 @@ void read_file(char** file_name) {
                 price = stod(row[PRICE_INDEX]);
                 sqft_living = stod(row[SQFT_LIVING]);
 
-                cout << index <<": price { " << price << " }\n";
-                cout << index << ": sqft_living { " << sqft_living << " }\n";
+                house* h = new house(price, sqft_living);
+                add_house_to_dataset(h);
                 index++;
 
             }catch (const invalid_argument& e){
@@ -59,13 +90,78 @@ void read_file(char** file_name) {
 
     } else {
         cout << "file not found\n";
+        cout << "example : .../House_Price_Prediction housing.csv\n";
+    }
+}
+
+double MSE(vector<double> predicted_price){
+    double sum = 0;
+    for(int i = 0 ; i < DATA_SET_SIZE ; i++){
+        house *h = data_set.at(i);
+        double a_price = h->price;
+        double p_price = predicted_price.at(i);
+        sum += pow((p_price - a_price) , 2);
+    }
+
+    return sum / DATA_SET_SIZE;
+}
+
+void predict_prices(vector<double>& predicted_price) {
+    predicted_price.clear();
+
+    for (size_t i = 0; i < data_set.size(); i++) {
+        house* h = data_set[i];
+
+        predicted_price.push_back(h->sqft_living * m + b);
     }
 }
 
 
+double db(vector<double>& predicted_price){
+    double sum = 0;
+    for(int i = 0 ; i < predicted_price.size() ; i++){
+        sum += (predicted_price.at(i) - data_set.at(i)->price);
+    }
+    return (2 * sum) / DATA_SET_SIZE;
+}
+
+double dw(vector<double>& predicted_price){
+    double sum = 0;
+    for(int i = 0 ; i < predicted_price.size() ; i++){
+        house *h = data_set.at(i);
+        sum += (predicted_price.at(i) - h->price) * h->sqft_living;
+    }
+    return ((2 * sum) / DATA_SET_SIZE);
+}
+
+void gradient_descent(double db , double dw){
+    b-= (db * LEARNING_RATE);
+    m-= (dw * LEARNING_RATE);
+}
+
 int main(int argc, char* argv[]){
     char* file_name = argv[1];
     read_file( &file_name);
+
+    vector<double> predicted_price;
+
+    predict_prices(predicted_price);
+
+    for(double price : predicted_price){
+        cout << price << endl;
+    }
+
+    //for (house* h : data_set) {
+    //    if (h != nullptr) {
+    //        cout << h->price << endl;
+    //    }
+    //}  
+    
+    for (house* h : data_set) {
+        delete h;
+    }
+
+    data_set.clear();
 
     return 0;
 }
