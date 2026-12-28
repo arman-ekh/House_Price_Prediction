@@ -19,7 +19,7 @@ using namespace std;
 #define INIT_B 0
 
 //learning rate
-#define LEARNING_RATE 0.005
+#define LEARNING_RATE 0.0001
 
 
 
@@ -74,7 +74,7 @@ void read_file(char** file_name) {
                 price = stod(row[PRICE_INDEX]);
                 sqft_living = stod(row[SQFT_LIVING]);
 
-                house* h = new house(price, sqft_living);
+                house* h = new house(price/1000, sqft_living/1000);
                 add_house_to_dataset(h);
                 index++;
 
@@ -144,8 +144,25 @@ int main(int argc, char* argv[]){
     read_file( &file_name);
 
     vector<double> predicted_price;
-
     predict_prices(predicted_price);
+    cout << "initial MSE : "<<MSE(predicted_price) << "\n";
+    
+    for(int i = 0 ; i < 5000000 ; i++){
+        predict_prices(predicted_price);
+        double b_gradient = db(predicted_price);
+        double m_gradient = dw(predicted_price);
+        gradient_descent(b_gradient,m_gradient);    
+        
+        if(i % 100000 ==0) cout << "MSE : "<<MSE(predicted_price) << " | m: " << m
+         << " | b: " << b << endl;
+        //cout << "m: " << m << " b: "<< b <<endl;
+    }
+    
+
+    
+    predict_prices(predicted_price);
+    cout << "final MSE : "<<MSE(predicted_price) << "\n";
+
 
     for(double price : predicted_price){
         cout << price << endl;
