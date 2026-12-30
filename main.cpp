@@ -43,9 +43,9 @@ void add_house_to_dataset(house* house){
     data_set.push_back(house);
 }
 
-void read_file(char** file_name) {
+bool read_file(string file_name) {
     fstream fin;
-    fin.open(*file_name, ios::in);
+    fin.open(file_name, ios::in);
 
     if (fin.is_open()) {
 
@@ -87,10 +87,12 @@ void read_file(char** file_name) {
         }
 
         fin.close();
+        return true;
 
     } else {
         cout << "file not found\n";
-        cout << "example : .../House_Price_Prediction housing.csv\n";
+        cout << "example : .../House_Price_Prediction housing.csv --L\n";
+        return false;
     }
 }
 
@@ -140,33 +142,52 @@ void gradient_descent(double db , double dw){
 }
 
 int main(int argc, char* argv[]){
-    char* file_name = argv[1];
-    read_file( &file_name);
-
-    vector<double> predicted_price;
-    predict_prices(predicted_price);
-    cout << "initial MSE : "<<MSE(predicted_price) << "\n";
     
-    for(int i = 0 ; i < 5000000 ; i++){
-        predict_prices(predicted_price);
-        double b_gradient = db(predicted_price);
-        double m_gradient = dw(predicted_price);
-        gradient_descent(b_gradient,m_gradient);    
+    if (argc < 3) {
+        cout << "Usage: ./program <dataset.csv> <--L | --DT>\n";
+        return 1;
+    }
+
+    string file_name = argv[1];
+    string algorithm = argv[2];
+
+    if (algorithm != "--L" && algorithm != "--DT") {
+        cout << "Invalid algorithm flag!\n";
+        return 1;
+    }
+
+    bool file_read = read_file( file_name);
+    if(!file_read) return 0;
+    
+   
+    if(algorithm == ("--L")){
         
-        if(i % 100000 ==0) cout << "MSE : "<<MSE(predicted_price) << " | m: " << m
-         << " | b: " << b << endl;
-        //cout << "m: " << m << " b: "<< b <<endl;
+        vector<double> predicted_price;
+        predict_prices(predicted_price);
+        cout << "initial MSE : "<<MSE(predicted_price) << "\n";
+
+        for(int i = 0 ; i < 1000000 ; i++){
+            predict_prices(predicted_price);
+            double b_gradient = db(predicted_price);
+            double m_gradient = dw(predicted_price);
+            gradient_descent(b_gradient,m_gradient);    
+
+            if(i % 100000 ==0) cout << "MSE : "<<MSE(predicted_price) << " | m: " << m
+             << " | b: " << b << endl;
+            //cout << "m: " << m << " b: "<< b <<endl;
+        }
+
+
+        predict_prices(predicted_price);
+        cout << "final MSE : "<<MSE(predicted_price) << "\n";
+
+
+        for(double price : predicted_price){
+            cout << price << endl;
+        }
     }
-    
 
     
-    predict_prices(predicted_price);
-    cout << "final MSE : "<<MSE(predicted_price) << "\n";
-
-
-    for(double price : predicted_price){
-        cout << price << endl;
-    }
 
     //for (house* h : data_set) {
     //    if (h != nullptr) {
